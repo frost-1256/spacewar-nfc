@@ -1,0 +1,73 @@
+; SPDX-License-Identifier: MIT
+; EpiNfc.inf - Open-source UMDF 2.x NfcCx 1.0 NFC driver for NXP PN557 / SNxxx over I2C (Nothing Phone (1) "spacewar", SM7325)
+
+[Version]
+Signature   = "$Windows NT$"
+Class       = Proximity
+ClassGuid   = {5630831c-06c9-4856-b327-f5d32586e060}
+Provider    = %ProviderName%
+DriverVer   = 12/31/2026,1.0.0.2
+CatalogFile = epinfc.cat
+PnpLockdown = 1
+
+[SourceDisksNames]
+1 = %DiskName%
+
+[SourceDisksFiles]
+EpiNfc.dll = 1
+
+[DestinationDirs]
+EpiNfc.CopyFiles = 13
+
+[Manufacturer]
+%ProviderName% = EpiNfc, NTarm64.10.0...22000
+
+[EpiNfc.NTarm64.10.0...22000]
+%DeviceDesc% = EpiNfc_Device, ACPI\NXP1001
+%DeviceDesc% = EpiNfc_Device, ACPI\VEN_NXP&DEV_1001
+
+[EpiNfc_Device.NT]
+Include   = WUDFRD.inf
+Needs     = WUDFRD.NT
+CopyFiles = EpiNfc.CopyFiles
+
+[EpiNfc.CopyFiles]
+EpiNfc.dll
+
+; Device Parameters (NOCLOBBER keeps user overrides across driver updates).
+;   ApplyClockConfig   1: send NXP_ACT_PROP_EXTN + PLL 19.2 MHz CORE_SET_CONFIG in SequenceInitComplete
+;   StrictVendorConfig 0: continue NCI init even if an optional vendor config command is rejected
+;   MaxStandbyRetries  1..5: I2C write retries with 1 ms backoff when NFCC is waking from standby
+;   ExtTvddCfg         optional REG_BINARY payload for NXP A0 0E TVDD parameter
+;   RfConfig0..7       optional REG_BINARY raw CORE_SET_CONFIG_CMD (20 02 ...) blocks
+[EpiNfc_Device.NT.HW]
+Include = WUDFRD.inf
+Needs   = WUDFRD.NT.HW
+AddReg  = EpiNfc.HW.AddReg
+
+[EpiNfc.HW.AddReg]
+HKR,,ApplyClockConfig,0x00010003,1
+HKR,,StrictVendorConfig,0x00010003,0
+HKR,,MaxStandbyRetries,0x00010003,5
+
+[EpiNfc_Device.NT.Services]
+Include = WUDFRD.inf
+Needs   = WUDFRD.NT.Services
+
+[EpiNfc_Device.NT.Wdf]
+UmdfService              = EpiNfc, EpiNfc.Umdf
+UmdfServiceOrder         = EpiNfc
+UmdfDirectHardwareAccess = AllowDirectHardwareAccess
+UmdfFileObjectPolicy     = AllowNullAndUnknownFileObjects
+UmdfFsContextUsePolicy   = CanUseFsContext2
+
+[EpiNfc.Umdf]
+UmdfLibraryVersion     = 2.31.0
+ServiceBinary          = %13%\EpiNfc.dll
+UmdfExtensions         = NfcCx0102
+UmdfHostProcessSharing = ProcessSharingDisabled
+
+[Strings]
+ProviderName = "spacewar-woa"
+DiskName     = "Nothing Phone (1) NFC Install Disk"
+DeviceDesc   = "Nothing Phone (1) NFC Controller (EpiNfc)"
